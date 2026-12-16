@@ -2,11 +2,11 @@
 
 dopia 운영자용 관리자 화면. 서비스(`dopia-core`)와 따로 배포하며, `main`에 올라간 커밋이 곧 배포본임.
 
-| 메뉴 | 데이터 |
-|---|---|
+| 메뉴                                                | 데이터                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 성과, 비용, 장애 지표, 유저 트레이싱, 화면별 이탈률 | PostHog prod 프로젝트 질의 (`src/lib/metrics.ts`), GCP 비용은 BigQuery 결제 내보내기 |
-| 유저 피드백 | PostHog 질의, 설정은 feature flag `exit_feedback` |
-| 모델 관리 | `dopia-core` 백엔드의 `/api/v1/admin/chat-models` |
+| 유저 피드백                                         | PostHog 질의, 설정은 feature flag `exit_feedback`                                    |
+| 모델 관리                                           | `dopia-core` 백엔드의 `/api/v1/admin/chat-models`                                    |
 
 ## 실행
 
