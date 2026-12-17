@@ -1477,6 +1477,8 @@ function Person({
             ["광고 소스", "utm_source"],
             ["광고 매체", "utm_medium"],
             ["광고 캠페인", "utm_campaign"],
+            ["광고 위치", "utm_content"],
+            ["광고 글", "utm_term"],
             ["첫 화면 경로", "landing_path"],
           ].map(([label, field]) => (
             <div key={field}>
