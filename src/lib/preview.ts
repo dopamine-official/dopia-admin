@@ -199,6 +199,8 @@ export const dashboardRows: Record<string, (page: number) => Row[]> = {
       utm_source: null,
       utm_medium: null,
       utm_campaign: null,
+      utm_content: null,
+      utm_term: null,
       landing_path: "/",
       device: "Desktop",
       first_seen: "2026-12-01 10:00",
