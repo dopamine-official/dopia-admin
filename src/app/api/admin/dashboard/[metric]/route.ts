@@ -1,3 +1,4 @@
+import { withEmails } from "@/lib/backend";
 import { METRICS, type Metric } from "@/lib/metrics";
 import { dashboardRows, preview } from "@/lib/preview";
 import { admin, Fail } from "@/lib/server";
@@ -11,6 +12,8 @@ const TTL_MS = 5 * 60_000;
 // Successes are kept 5 minutes per metric and the values it used, in this instance only;
 // a failure is never kept, so the next request reads again.
 const cache = new Map<string, { until: number; rows: unknown[] }>();
+// The tables that name accounts: their rows also say whose Google address each one is.
+const WITH_EMAILS = new Set(["users_recent", "user_profile", "feedback_list"]);
 
 function read(metric: Metric, values: Record<string, unknown>) {
   if (metric.source === "BIGQUERY") return bigquery(metric.query);
@@ -64,7 +67,8 @@ export const GET = admin(
     const kept = cache.get(key);
     if (refresh !== "true" && kept && kept.until > now)
       return Response.json({ rows: kept.rows });
-    const rows = await read(metric, values);
+    const found = await read(metric, values);
+    const rows = WITH_EMAILS.has(id) ? await withEmails(found) : found;
     for (const [k, v] of cache) if (v.until <= now) cache.delete(k);
     cache.set(key, { until: now + TTL_MS, rows });
     return Response.json({ rows });
