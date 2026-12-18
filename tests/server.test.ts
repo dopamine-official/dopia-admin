@@ -43,3 +43,17 @@ test("each metric's query asks only for the values its request fills", () => {
     expect(used.has("{character}"), id).toBe(metric.needsCharacter);
   }
 });
+
+test("aggregates leave out the developer cohort wherever they read events", () => {
+  for (const [id, metric] of Object.entries(METRICS)) {
+    const reads = metric.query.match(/FROM events WHERE/g) ?? [];
+    const filtered =
+      metric.query.match(
+        /FROM events WHERE person_id NOT IN COHORT '개발자' AND/g,
+      ) ?? [];
+    if (metric.source === "EVENTS") {
+      expect(reads.length, id).toBeGreaterThan(0);
+      expect(filtered.length, id).toBe(reads.length);
+    } else expect(filtered.length, id).toBe(0);
+  }
+});

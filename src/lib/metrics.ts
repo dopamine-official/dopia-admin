@@ -13,7 +13,18 @@ const metric = (
   pageSize = 0,
   needsCharacter = false,
 ): Metric => ({ source, query, pageSize, needsCharacter });
-const events = (query: string) => metric("EVENTS", query);
+// The dashboard counts users, not the operator: every aggregate leaves out the PostHog
+// cohort "개발자" (members are added by hand in the PostHog project). A user's own detail
+// (USER) is not filtered, so the operator's account can still be opened by ID.
+const NOT_DEVELOPER = `person_id NOT IN COHORT '개발자'`;
+const events = (query: string) =>
+  metric(
+    "EVENTS",
+    query.replaceAll(
+      "FROM events WHERE",
+      `FROM events WHERE ${NOT_DEVELOPER} AND`,
+    ),
+  );
 
 const NO_FAKE_AI = `NOT (event = '$ai_generation' AND coalesce(toString(properties.$ai_provider), '') = 'fake')`;
 const TAIPEI_DAY = `toDate(toTimeZone(timestamp, 'Asia/Taipei'))`;
