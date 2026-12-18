@@ -180,6 +180,7 @@ export const dashboardRows: Record<string, (page: number) => Row[]> = {
     {
       pid: "0193f2a4-7c1e-7b55-9a3d-2f4e8c1b6a90",
       account_id: "0193f2a4-7c1e-7b55-9a3d-2f4e8c1b6a91",
+      email: "preview@example.com",
       is_member: true,
       country: "TW",
       referrer: "$direct",
@@ -193,6 +194,7 @@ export const dashboardRows: Record<string, (page: number) => Row[]> = {
   user_profile: () => [
     {
       account_id: "0193f2a4-7c1e-7b55-9a3d-2f4e8c1b6a91",
+      email: "preview@example.com",
       is_member: true,
       country: "TW",
       referrer: "$direct",
@@ -300,6 +302,7 @@ export const dashboardRows: Record<string, (page: number) => Row[]> = {
     {
       ts: "2026-12-14 21:50",
       account_id: "0193f2a4-7c1e-7b55-9a3d-2f4e8c1b6a91",
+      email: "preview@example.com",
       character_name: "서윤",
       turns: 14,
       score: 4,
@@ -308,6 +311,7 @@ export const dashboardRows: Record<string, (page: number) => Row[]> = {
     {
       ts: "2026-12-13 09:10",
       account_id: "0193f2a4-7c1e-7b55-9a3d-2f4e8c1b6a92",
+      email: null,
       character_name: "도윤",
       turns: 10,
       score: 5,

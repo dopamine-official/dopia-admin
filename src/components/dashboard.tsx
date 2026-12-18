@@ -1316,6 +1316,7 @@ function Feedback({ traceUser }: { traceUser: (uid: string) => void }) {
           columns={[
             { label: "날짜", field: "ts" },
             { label: "계정 ID", show: (r) => shortId(r.account_id) },
+            { label: "구글 ID", show: (r) => text(r.email) },
             { label: "캐릭터", field: "character_name" },
             { label: "턴 수", field: "turns", right: true },
             { label: "별점", field: "score", right: true },
@@ -1397,6 +1398,7 @@ function Users({
               label: "구분",
               show: (r) => (yes(r.is_member) ? "회원" : "게스트"),
             },
+            { label: "구글 ID", show: (r) => text(r.email) },
             { label: "나라", show: (r) => countryWords(r.country) },
             {
               label: "유입",
@@ -1441,6 +1443,7 @@ function Person({
   const facts: [string, string][] = [
     ["계정 ID", "account_id"],
     ["구분", "is_member"],
+    ["구글 ID", "email"],
     ["나라", "country"],
     ["기기", "device"],
     ["첫 기록", "first_seen"],
