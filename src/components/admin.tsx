@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, ApiError, request } from "@/lib/api";
+import { type Draft, modelPatches } from "@/lib/models";
 import {
   Dashboard,
   noTrace,
@@ -70,6 +71,8 @@ export function Admin() {
     retry: false,
   });
   const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [defaultId, setDefaultId] = useState<string | null>(null);
   const [menu, setMenu] = usePersisted("admin_menu", "performance");
   const [folded, setFolded] = usePersisted("admin_menu_folded", "");
   const [theme, setTheme] = usePersisted("admin_theme", "dark");
@@ -94,16 +97,22 @@ export function Admin() {
   // No admin session, or it lapsed: sign in first.
   if (result.error instanceof ApiError && result.error.status === 404)
     return <AdminLogin />;
-  // One changed field per request; the list is read again either way, so a refused
-  // change shows what is saved.
-  const change = async (model: AdminModel, body: Record<string, unknown>) => {
+  const models = result.data?.models ?? [];
+  const patches = modelPatches(models, drafts, defaultId);
+  const shownDefault = defaultId ?? models.find((m) => m.is_default)?.id;
+  // Edits wait in the drafts until 적용: then one request per changed model. A failure
+  // keeps the drafts, and the list read again leaves only what is still unsaved to retry.
+  const apply = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await request(`/admin/chat-models/${model.id}`, {
-        method: "PATCH",
-        body: JSON.stringify(body),
-      });
+      for (const [id, body] of patches)
+        await request(`/admin/chat-models/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        });
+      setDrafts({});
+      setDefaultId(null);
     } catch (error) {
       // A lapsed session shows the login screen once the list is read again.
       if (!(error instanceof ApiError && error.status === 404))
@@ -169,7 +178,15 @@ export function Admin() {
                 </svg>
               )}
             </button>
-            {current[0] !== "models" && (
+            {current[0] === "models" ? (
+              <button
+                className="button primary"
+                disabled={busy || !patches.length}
+                onClick={() => void apply()}
+              >
+                적용
+              </button>
+            ) : (
               <button
                 className="admin_icon"
                 aria-label="새로고침"
@@ -234,13 +251,20 @@ export function Admin() {
               </tr>
             </thead>
             <tbody>
-              {result.data.models.map((model) => (
-                // Remounted when the saved values change, so a refused edit goes back to them.
+              {models.map((model) => (
                 <Row
-                  key={`${model.id}:${model.name}:${model.credits_per_turn}`}
+                  key={model.id}
                   model={model}
+                  draft={drafts[model.id] ?? {}}
+                  isDefault={model.id === shownDefault}
                   busy={busy}
-                  change={change}
+                  edit={(draft) =>
+                    setDrafts((all) => ({
+                      ...all,
+                      [model.id]: { ...all[model.id], ...draft },
+                    }))
+                  }
+                  makeDefault={() => setDefaultId(model.id)}
                 />
               ))}
             </tbody>
@@ -256,36 +280,20 @@ export function Admin() {
 
 function Row({
   model,
+  draft,
+  isDefault,
   busy,
-  change,
+  edit,
+  makeDefault,
 }: {
   model: AdminModel;
+  draft: Draft;
+  isDefault: boolean;
   busy: boolean;
-  change: (model: AdminModel, body: Record<string, unknown>) => void;
+  edit: (draft: Draft) => void;
+  makeDefault: () => void;
 }) {
-  const [name, setName] = useState(model.name);
-  const [credits, setCredits] = useState(String(model.credits_per_turn));
-  const saveName = () => {
-    const value = name.trim();
-    if (value === model.name) return;
-    if (!value) setName(model.name);
-    else change(model, { name: value });
-  };
-  const saveCredits = () => {
-    const value = Number(credits);
-    if (value === model.credits_per_turn) return;
-    if (
-      credits.trim() === "" ||
-      !Number.isInteger(value) ||
-      value < 0 ||
-      value > 1000
-    )
-      setCredits(String(model.credits_per_turn));
-    else change(model, { credits_per_turn: value });
-  };
-  const blurOnEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") event.currentTarget.blur();
-  };
+  const enabled = draft.enabled ?? model.enabled;
   return (
     <tr>
       <td>
@@ -295,12 +303,10 @@ function Row({
       <td>
         <input
           aria-label={`${model.id} 표시 이름`}
-          value={name}
+          value={draft.name ?? model.name}
           maxLength={40}
           disabled={busy}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={saveName}
-          onKeyDown={blurOnEnter}
+          onChange={(event) => edit({ name: event.target.value })}
         />
       </td>
       <td>
@@ -310,11 +316,9 @@ function Row({
           min={0}
           max={1000}
           step={1}
-          value={credits}
+          value={draft.credits ?? String(model.credits_per_turn)}
           disabled={busy}
-          onChange={(event) => setCredits(event.target.value)}
-          onBlur={saveCredits}
-          onKeyDown={blurOnEnter}
+          onChange={(event) => edit({ credits: event.target.value })}
         />
       </td>
       <td>
@@ -322,10 +326,10 @@ function Row({
           aria-label={`${model.id} 켜짐`}
           type="checkbox"
           role="switch"
-          checked={model.enabled}
+          checked={enabled}
           // The default model stays on.
-          disabled={busy || model.is_default}
-          onChange={(event) => change(model, { enabled: event.target.checked })}
+          disabled={busy || isDefault}
+          onChange={(event) => edit({ enabled: event.target.checked })}
         />
       </td>
       <td>
@@ -333,10 +337,10 @@ function Row({
           aria-label={`${model.id} 기본 모델`}
           type="radio"
           name="default_model"
-          checked={model.is_default}
+          checked={isDefault}
           // A model that is off cannot be the default.
-          disabled={busy || !model.enabled}
-          onChange={() => change(model, { is_default: true })}
+          disabled={busy || !enabled}
+          onChange={makeDefault}
         />
       </td>
     </tr>
